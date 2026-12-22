@@ -1,0 +1,1884 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Çark</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f7f5;
+  --surface:#ffffff;
+  --surface2:#f0f0ec;
+  --surface3:#e7e7e2;
+  --border:#e5e5e0;
+  --border2:#d0d0c8;
+  --text:#18181b;
+  --text2:#686873;
+  --text3:#9e9ea9;
+  --accent:#18181b;
+  --accent-fg:#ffffff;
+  --accent-soft:rgba(24,24,27,0.06);
+  --highlight:#2f5bea;
+  --danger:#d9485f;
+  --wheel-sep:#ffffff;
+  --wheel-shadow:0 12px 32px rgba(24,24,27,0.09);
+  --overlay:rgba(247,247,245,0.84);
+}
+body.dark{
+  --bg:#111113;
+  --surface:#18181b;
+  --surface2:#222226;
+  --surface3:#2c2c32;
+  --border:#27272c;
+  --border2:#383840;
+  --text:#f4f4f5;
+  --text2:#9a9aa6;
+  --text3:#60606c;
+  --accent:#f4f4f5;
+  --accent-fg:#111113;
+  --accent-soft:rgba(244,244,245,0.08);
+  --highlight:#6d8dff;
+  --danger:#f0657b;
+  --wheel-sep:#18181b;
+  --wheel-shadow:0 14px 36px rgba(0,0,0,0.45);
+  --overlay:rgba(17,17,19,0.84);
+}
+
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased;transition:background-color 0.2s,color 0.2s}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:0.7rem 1.5rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:20}
+.logo{font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-0.03em;user-select:none;display:flex;align-items:center;gap:6px}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--highlight);display:inline-block}
+.header-actions{display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center}
+.hbtn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:8px;padding:0.38rem 0.68rem;color:var(--text2);font-family:inherit;font-size:0.76rem;font-weight:500;cursor:pointer;transition:background-color 0.14s,color 0.14s,border-color 0.14s}
+.hbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.hbtn:hover{color:var(--text);background:var(--surface2)}
+.hbtn.active{color:var(--text);background:var(--surface2);border-color:var(--border)}
+
+/* ── LAYOUT ── */
+.main{display:grid;grid-template-columns:1fr 356px;min-height:calc(100vh - 51px)}
+.left-panel{padding:1.25rem 1.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;position:sticky;top:51px;height:calc(100vh - 51px);overflow:hidden}
+.right-panel{padding:1rem 1.2rem 2rem;overflow-y:auto;background:var(--surface);border-left:1px solid var(--border)}
+
+/* PRESENTATION / FULLSCREEN MODE */
+body.presentation .main{grid-template-columns:1fr}
+body.presentation .right-panel{display:none}
+body.presentation .left-panel{padding:1.5rem}
+body.presentation .wheel-title-input:placeholder-shown{display:none}
+body.presentation .shortcut-hint{display:none}
+
+/* ── WHEEL TITLE ── */
+.wheel-title-wrap{width:100%;max-width:460px;text-align:center;margin-bottom:0.55rem}
+.wheel-title-input{width:100%;background:transparent;border:1px solid transparent;border-radius:8px;padding:0.3rem 0.6rem;text-align:center;font-family:inherit;font-size:1.2rem;font-weight:600;letter-spacing:-0.02em;color:var(--text);outline:none;transition:border-color 0.14s,background-color 0.14s}
+.wheel-title-input::placeholder{color:var(--text3);font-weight:400;font-size:0.95rem}
+.wheel-title-input:hover{border-color:var(--border)}
+.wheel-title-input:focus{border-color:var(--border2);background:var(--surface)}
+body.presentation .wheel-title-input{font-size:1.55rem;pointer-events:none}
+
+/* ── WHEEL AREA (GPU-ACCELERATED) ── */
+.wheel-outer{position:relative;flex-shrink:0;display:flex;flex-direction:column;align-items:center}
+.wheel-pointer-wrap{height:30px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:-6px;position:relative;z-index:12}
+.wheel-pointer{width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:22px solid var(--text);flex-shrink:0;transform-origin:50% 0%;will-change:transform;transition:transform 0.06s ease-out}
+.wheel-pointer.tick{transform:rotate(-11deg)}
+.wheel-wrap{position:relative;flex-shrink:0;border-radius:50%;box-shadow:var(--wheel-shadow);background:var(--surface);contain:layout style}
+#wheelCanvas{border-radius:50%;display:block;cursor:pointer;user-select:none;will-change:transform;transform:translateZ(0)}
+.wheel-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;z-index:10;cursor:pointer;transition:transform 0.14s,border-color 0.14s;box-shadow:0 2px 10px rgba(0,0,0,0.08);user-select:none}
+.wheel-center:hover{transform:translate(-50%,-50%) scale(1.06);border-color:var(--border2)}
+.wheel-center-icon{color:var(--text);display:flex;align-items:center;justify-content:center;line-height:1;padding-left:2px}
+
+/* SPIN CONTROLS */
+.spin-area{display:flex;flex-direction:column;align-items:center;gap:0.7rem;margin-top:1.1rem;width:100%}
+.spin-row{display:flex;align-items:center;gap:0.5rem}
+.spin-btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:999px;padding:0.68rem 2.2rem;font-family:inherit;font-size:0.9rem;font-weight:600;letter-spacing:-0.01em;cursor:pointer;transition:opacity 0.14s,transform 0.14s}
+.spin-btn:hover{opacity:0.88;transform:translateY(-1px)}
+.spin-btn:active{transform:translateY(0)}
+.spin-btn:disabled{opacity:0.35;cursor:not-allowed;transform:none}
+.skip-btn{display:none;background:var(--surface);color:var(--text);border:1px solid var(--border2);border-radius:999px;padding:0.66rem 1.05rem;font-family:inherit;font-size:0.8rem;font-weight:500;cursor:pointer;transition:background-color 0.14s,border-color 0.14s}
+.skip-btn.show{display:inline-flex;align-items:center;gap:5px}
+.skip-btn:hover{background:var(--surface2);border-color:var(--text)}
+
+/* SEGMENTED MODE CONTROL */
+.mode-switch{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px;gap:2px}
+.wctrl{background:transparent;border:none;border-radius:999px;padding:0.3rem 0.85rem;color:var(--text2);font-family:inherit;font-size:0.74rem;font-weight:500;cursor:pointer;transition:background-color 0.14s,color 0.14s}
+.wctrl:hover{color:var(--text)}
+.wctrl.active{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,0.07)}
+.ghost-btn{background:transparent;border:1px solid var(--border);border-radius:7px;padding:0.34rem 0.6rem;color:var(--text2);font-family:inherit;font-size:0.72rem;font-weight:500;cursor:pointer;transition:background-color 0.14s,color 0.14s,border-color 0.14s}
+.ghost-btn:hover{color:var(--text);border-color:var(--border2);background:var(--surface2)}
+.ghost-btn.active{color:var(--text);border-color:var(--text);background:var(--surface2)}
+.mode-info{font-size:0.72rem;color:var(--text2);display:none;align-items:center;gap:0.5rem;flex-wrap:wrap;justify-content:center;text-align:center}
+.mode-info.show{display:flex}
+.shortcut-hint{font-size:0.68rem;color:var(--text3)}
+
+/* RESULT OVERLAY */
+.result-overlay{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;z-index:1000}
+.result-overlay.show{display:flex;animation:fadeIn 0.18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.result-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.2rem 1.9rem;text-align:center;max-width:390px;width:92%;position:relative;z-index:2;animation:popIn 0.26s cubic-bezier(0.22,1,0.36,1);box-shadow:0 20px 56px rgba(0,0,0,0.12)}
+@keyframes popIn{from{transform:scale(0.92);opacity:0}to{transform:scale(1);opacity:1}}
+.result-label{font-size:0.68rem;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.6rem}
+.result-text{font-size:1.85rem;font-weight:700;letter-spacing:-0.03em;color:var(--text);line-height:1.18;margin-bottom:0.35rem;word-break:break-word}
+.result-text.mystery-hidden{letter-spacing:0.25em;color:var(--text2);cursor:pointer}
+.result-sub{font-size:0.76rem;color:var(--text2);margin-top:0.3rem;min-height:1.1em}
+.result-color-bar{height:4px;border-radius:999px;margin:0.95rem auto;width:44px;transition:background-color 0.2s}
+.result-actions{display:flex;gap:0.45rem;justify-content:center;flex-wrap:wrap;margin-top:1.3rem}
+.ract{background:var(--surface2);border:1px solid transparent;border-radius:9px;padding:0.5rem 0.9rem;color:var(--text);font-family:inherit;font-size:0.78rem;font-weight:500;cursor:pointer;transition:background-color 0.14s,border-color 0.14s,color 0.14s}
+.ract:hover{background:var(--surface3)}
+.ract.primary{background:var(--accent);color:var(--accent-fg)}
+.ract.primary:hover{opacity:0.88}
+.ract.danger:hover{color:var(--danger);border-color:var(--danger);background:transparent}
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+
+/* ── RIGHT PANEL SECTIONS ── */
+.section{border-bottom:1px solid var(--border);padding:0.9rem 0}
+.section:first-child{padding-top:0.15rem}
+.section:last-child{border-bottom:none}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.7rem;cursor:pointer;user-select:none}
+.section.collapsed .section-header{margin-bottom:0}
+.section-title{font-size:0.72rem;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:0.08em;display:flex;align-items:center;gap:6px}
+.count-badge{background:var(--surface2);color:var(--text);border-radius:999px;padding:0.08rem 0.45rem;font-size:0.66rem;font-weight:600;letter-spacing:0}
+.section-toggle{color:var(--text3);font-size:0.62rem;transition:transform 0.18s}
+.section.collapsed .section-body{display:none}
+.section.collapsed .section-toggle{transform:rotate(-90deg)}
+
+/* ENTRIES */
+.entries-list{display:flex;flex-direction:column;gap:3px;margin-bottom:0.65rem;max-height:300px;overflow-y:auto;padding-right:2px}
+.entry-item{display:flex;align-items:center;gap:7px;padding:0.4rem 0.45rem;background:transparent;border:1px solid transparent;border-radius:8px;transition:background-color 0.12s,border-color 0.12s,opacity 0.15s}
+.entry-item:hover{background:var(--surface2)}
+.entry-item.eliminated{opacity:0.35}
+.entry-item.eliminated .entry-text{text-decoration:line-through}
+.entry-item.dragging{opacity:0.35;border:1px dashed var(--text2)}
+.entry-item.drag-over-top{border-top:2px solid var(--highlight)}
+.entry-item.drag-over-bottom{border-bottom:2px solid var(--highlight)}
+.entry-drag{color:var(--text3);cursor:grab;font-size:0.82rem;line-height:1;padding:2px;user-select:none;opacity:0.35;transition:opacity 0.12s,color 0.12s;flex-shrink:0}
+.entry-item:hover .entry-drag{opacity:1}
+.entry-drag:active{cursor:grabbing;color:var(--text)}
+.entry-color-wrap{position:relative;width:11px;height:11px;flex-shrink:0}
+.entry-color{width:11px;height:11px;border-radius:50%;cursor:pointer;display:block;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.08)}
+.entry-color-input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:none;padding:0}
+.entry-text{flex:1;min-width:0;background:none;border:none;color:var(--text);font-family:inherit;font-size:0.83rem;outline:none}
+.entry-text::placeholder{color:var(--text3)}
+.entry-weight-wrap{display:none;align-items:center;gap:5px;flex-shrink:0}
+.entries-list.weighted-on .entry-weight-wrap{display:flex}
+.entry-weight{width:36px;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:0.16rem 0.2rem;color:var(--text);font-family:inherit;font-size:0.73rem;font-weight:600;text-align:center;outline:none}
+.entry-weight:focus{border-color:var(--text)}
+.entry-pct{font-size:0.68rem;color:var(--text2);font-variant-numeric:tabular-nums;min-width:34px;text-align:right;user-select:none}
+.entry-restore,.entry-del{background:none;border:none;color:var(--text3);cursor:pointer;font-size:0.78rem;padding:0 3px;transition:color 0.12s,opacity 0.12s;line-height:1;flex-shrink:0}
+.entry-del{opacity:0.35}
+.entry-item:hover .entry-del{opacity:1}
+.entry-restore:hover{color:var(--highlight)}
+.entry-del:hover{color:var(--danger)}
+
+.add-row{display:flex;gap:0.4rem}
+.add-input{flex:1;min-width:0;background:var(--surface2);border:1px solid transparent;border-radius:8px;padding:0.48rem 0.72rem;color:var(--text);font-family:inherit;font-size:0.82rem;outline:none;transition:border-color 0.14s,background-color 0.14s}
+.add-input:focus{border-color:var(--border2);background:var(--surface)}
+.add-btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:8px;padding:0.48rem 0.85rem;font-family:inherit;font-weight:600;font-size:0.78rem;cursor:pointer;transition:opacity 0.14s;white-space:nowrap}
+.add-btn:hover{opacity:0.86}
+.bulk-box{display:none;flex-direction:column;gap:6px;margin-top:8px}
+.bulk-box.open{display:flex}
+.bulk-textarea{width:100%;min-height:78px;resize:vertical;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.5rem 0.68rem;color:var(--text);font-family:inherit;font-size:0.78rem;outline:none}
+.bulk-textarea:focus{border-color:var(--border2);background:var(--surface)}
+.entries-toolbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.entries-toolbar .ghost-btn{padding:0.32rem 0.3rem;text-align:center;font-size:0.7rem}
+
+/* PRESETS */
+.presets-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.preset-btn{background:var(--surface2);border:1px solid transparent;border-radius:8px;padding:0.46rem 0.65rem;text-align:left;cursor:pointer;transition:background-color 0.12s,border-color 0.12s,color 0.12s;font-size:0.76rem;font-weight:500;color:var(--text2);font-family:inherit;display:flex;align-items:center;gap:6px}
+.preset-btn:hover{border-color:var(--border);color:var(--text);background:var(--surface3)}
+
+/* SETTINGS */
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0.44rem 0}
+.setting-label{font-size:0.79rem;color:var(--text2)}
+.range-wrap{display:flex;align-items:center;gap:8px}
+.range-val{font-size:0.72rem;color:var(--text);font-weight:500;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}
+.toggle{position:relative;width:34px;height:18px;cursor:pointer;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--surface3);border-radius:999px;transition:background-color 0.18s}
+.toggle input:checked~.toggle-track{background:var(--accent)}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;background:var(--surface);border-radius:50%;transition:transform 0.18s;pointer-events:none;box-shadow:0 1px 2px rgba(0,0,0,0.15)}
+.toggle input:checked~.toggle-track~.toggle-thumb{transform:translateX(16px)}
+.range-input{width:82px;accent-color:var(--accent);cursor:pointer}
+.small-select{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:0.24rem 0.45rem;color:var(--text);font-family:inherit;font-size:0.75rem;outline:none;cursor:pointer}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow-y:auto}
+.hist-item{display:flex;align-items:center;gap:8px;padding:0.38rem 0.5rem;background:var(--surface2);border-radius:7px}
+.hist-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.hist-text{flex:1;font-size:0.78rem;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist-time{font-size:0.65rem;color:var(--text3);flex-shrink:0;font-variant-numeric:tabular-nums}
+.empty-state{text-align:center;color:var(--text3);font-size:0.75rem;padding:0.8rem}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat-box{background:var(--surface2);border-radius:9px;padding:0.65rem;text-align:center}
+.stat-val{font-size:1.3rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.stat-label{font-size:0.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px}
+.most-picked{margin-top:0.7rem;display:flex;flex-direction:column;gap:5px}
+.mp-item{display:flex;align-items:center;gap:8px}
+.mp-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.mp-bar-wrap{flex:1;height:4px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.mp-bar{height:100%;border-radius:3px;transition:width 0.3s}
+.mp-text{font-size:0.71rem;color:var(--text2);width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.mp-count{font-size:0.66rem;color:var(--text3);min-width:18px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:1.25rem;right:1.25rem;z-index:1100;display:flex;flex-direction:column;gap:0.4rem;pointer-events:none}
+.toast{background:var(--text);color:var(--surface);border-radius:9px;padding:0.52rem 0.9rem;font-size:0.76rem;font-weight:500;display:flex;align-items:center;gap:7px;animation:toastIn 0.18s ease,toastOut 0.18s ease 2.4s forwards;max-width:260px;box-shadow:0 8px 24px rgba(0,0,0,0.16)}
+@keyframes toastIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastOut{to{opacity:0}}
+
+@keyframes confettiFall{
+  0%{transform:translate3d(0,-20px,0) rotate(0deg);opacity:1}
+  85%{opacity:1}
+  100%{transform:translate3d(0,104vh,0) rotate(640deg);opacity:0}
+}
+
+/* RESPONSIVE */
+@media(max-width:1040px){
+  .main{grid-template-columns:1fr 320px}
+}
+@media(max-width:860px){
+  header{padding:0.65rem 1rem}
+  .main{grid-template-columns:1fr}
+  .left-panel{position:relative;top:0;height:auto;padding:1.2rem 1rem}
+  .right-panel{border-left:none;border-top:1px solid var(--border);padding:0.9rem 1rem 2rem}
+}
+@media(max-width:540px){
+  .hbtn span{display:none}
+  .hbtn{padding:0.4rem 0.5rem}
+  .entries-toolbar{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header id="appHeader">
+  <div class="logo"><span class="logo-dot"></span>Çark</div>
+  <div class="header-actions">
+    <button class="hbtn" id="presentHbtn" onclick="togglePresentation()" title="Sunum / Tam Ekran Modu">
+      <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      <span>Sunum</span>
+    </button>
+    <button class="hbtn" onclick="shareWheel()" title="Paylaşım linkini kopyala">
+      <svg viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      <span>Paylaş</span>
+    </button>
+    <button class="hbtn" onclick="exportImage()" title="PNG olarak indir">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>PNG</span>
+    </button>
+    <button class="hbtn active" id="soundHbtn" onclick="toggleSound()" title="Sesi aç/kapat">
+      <svg id="soundIcon" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      <span id="soundLabel">Ses</span>
+    </button>
+    <button class="hbtn" id="themeHbtn" onclick="toggleTheme()" title="Tema değiştir (Açık / Koyu)">
+      <svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="themeLabel">Koyu</span>
+    </button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT: WHEEL -->
+  <div class="left-panel" id="leftPanel">
+    <div class="wheel-title-wrap">
+      <input class="wheel-title-input" id="wheelTitleInput" maxlength="60" placeholder="Başlık ekle..." oninput="updateWheelTitle(this.value)" aria-label="Çark başlığı">
+    </div>
+
+    <div class="wheel-outer" id="wheelOuter">
+      <div class="wheel-pointer-wrap" id="pointerWrap">
+        <div class="wheel-pointer" id="wheelPointer"></div>
+      </div>
+      <div class="wheel-wrap" id="wheelWrap">
+        <canvas id="wheelCanvas" width="500" height="500" onclick="spinWheel()" title="Çevirmek için tıkla"></canvas>
+        <div class="wheel-center" onclick="spinWheel()" id="centerBtn" role="button" aria-label="Çarkı çevir" title="Çevir (Boşluk)">
+          <span class="wheel-center-icon" id="centerIcon">▶</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="spin-area">
+      <div class="spin-row">
+        <button class="spin-btn" onclick="spinWheel()" id="spinBtn">Çevir</button>
+        <button class="skip-btn" onclick="skipSpin()" id="skipBtn" title="Dönüşü hemen bitir">Atla</button>
+      </div>
+      <div class="mode-switch" role="tablist" aria-label="Çevirme modu">
+        <button class="wctrl active" id="modeNormal" onclick="setSpinMode('normal')">Normal</button>
+        <button class="wctrl" id="modeElim" onclick="setSpinMode('elimination')">Eleme</button>
+        <button class="wctrl" id="modeMystery" onclick="setSpinMode('mystery')">Gizem</button>
+      </div>
+      <div id="modeInfo" class="mode-info"></div>
+      <div class="shortcut-hint">Space: çevir / atla • Esc: kapat</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: CONTROLS -->
+  <div class="right-panel">
+
+    <!-- ENTRIES -->
+    <div class="section" id="secEntries">
+      <div class="section-header" onclick="toggleSection('secEntries')">
+        <div class="section-title">Seçenekler <span class="count-badge" id="entriesCount">0</span></div>
+        <span class="section-toggle">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="entries-list" id="entriesList"></div>
+        <div class="add-row">
+          <input class="add-input" id="addInput" maxlength="80" placeholder="Yeni seçenek..." onkeydown="if(event.key==='Enter')addEntry()">
+          <button class="add-btn" onclick="addEntry()">Ekle</button>
+        </div>
+        <div class="entries-toolbar">
+          <button class="ghost-btn" onclick="toggleBulkAdd()" id="bulkBtn">Toplu</button>
+          <button class="ghost-btn" onclick="shuffleEntries()">Karıştır</button>
+          <button class="ghost-btn" onclick="sortEntries()">Sırala</button>
+          <button class="ghost-btn" onclick="clearAll()">Temizle</button>
+        </div>
+        <div class="bulk-box" id="bulkBox">
+          <textarea class="bulk-textarea" id="bulkInput" placeholder="Her satıra bir seçenek yaz veya yapıştır..."></textarea>
+          <div style="display:flex;gap:5px">
+            <button class="add-btn" style="flex:1" onclick="addBulkEntries(false)">Listeye Ekle</button>
+            <button class="ghost-btn" style="flex:1;text-align:center" onclick="addBulkEntries(true)">Listeyi Değiştir</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRESETS -->
+    <div class="section collapsed" id="secPresets">
+      <div class="section-header" onclick="toggleSection('secPresets')">
+        <div class="section-title">Hazır Listeler</div>
+        <span class="section-toggle">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="presets-grid">
+          <button class="preset-btn" onclick="loadPreset('yemek')">Yemek</button>
+          <button class="preset-btn" onclick="loadPreset('film')">Film Türü</button>
+          <button class="preset-btn" onclick="loadPreset('aktivite')">Aktivite</button>
+          <button class="preset-btn" onclick="loadPreset('evet-hayir')">Evet / Hayır</button>
+          <button class="preset-btn" onclick="loadPreset('gunler')">Günler</button>
+          <button class="preset-btn" onclick="loadPreset('renkler')">Renkler</button>
+          <button class="preset-btn" onclick="loadPreset('sayilar')">1–10 Sayı</button>
+          <button class="preset-btn" onclick="loadPreset('tatil')">Tatil Yeri</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- WHEEL SETTINGS -->
+    <div class="section collapsed" id="secSettings">
+      <div class="section-header" onclick="toggleSection('secSettings')">
+        <div class="section-title">Ayarlar</div>
+        <span class="section-toggle">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="setting-row">
+          <span class="setting-label">Dönüş Süresi</span>
+          <div class="range-wrap">
+            <input type="range" class="range-input" min="3" max="12" value="6" id="speedRange" oninput="updateSpeed(+this.value)">
+            <span class="range-val" id="speedVal">4.1s</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Ağırlıklı Şans</span>
+          <label class="toggle"><input type="checkbox" id="settWeighted" onchange="toggleWeighted(this.checked)"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Renk Paleti</span>
+          <select class="small-select" id="settPalette" onchange="changePalette(this.value)">
+            <option value="minimal">Stüdyo (Minimal)</option>
+            <option value="nordic">Kuzey</option>
+            <option value="pastel">Pastel</option>
+            <option value="mono">Monokrom</option>
+            <option value="vivid">Canlı</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Metin Boyutu</span>
+          <select class="small-select" id="settFontSize" onchange="settings.fontSize=+this.value;drawWheel();save()">
+            <option value="12">Küçük</option>
+            <option value="15" selected>Orta</option>
+            <option value="18">Büyük</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Dilim Çizgisi</span>
+          <label class="toggle"><input type="checkbox" id="settGuide" checked onchange="settings.guide=this.checked;drawWheel();save()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label">Konfeti</span>
+          <label class="toggle"><input type="checkbox" id="settConfetti" checked onchange="settings.confetti=this.checked;save()"><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="section collapsed" id="secHistory">
+      <div class="section-header" onclick="toggleSection('secHistory')">
+        <div class="section-title">Geçmiş <span class="count-badge" id="historyCount">0</span></div>
+        <span class="section-toggle">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="history-list" id="historyList">
+          <div class="empty-state">Henüz çevirme yok</div>
+        </div>
+        <button class="ghost-btn" style="width:100%;margin-top:8px;text-align:center" onclick="clearHistory()">Geçmişi Temizle</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="section collapsed" id="secStats">
+      <div class="section-header" onclick="toggleSection('secStats')">
+        <div class="section-title">İstatistikler</div>
+        <span class="section-toggle">▼</span>
+      </div>
+      <div class="section-body">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val" id="statTotal">0</div><div class="stat-label">Toplam</div></div>
+          <div class="stat-box"><div class="stat-val" id="statUnique">0</div><div class="stat-label">Farklı</div></div>
+        </div>
+        <div class="most-picked" id="mostPicked"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- RESULT OVERLAY -->
+<div class="result-overlay" id="resultOverlay" onclick="closeResult(event)">
+  <div class="confetti-wrap" id="confettiWrap"></div>
+  <div class="result-card" id="resultCard" onclick="event.stopPropagation()">
+    <div class="result-label" id="resultLabel">Sonuç</div>
+    <div class="result-text" id="resultText" onclick="if(pendingMystery)revealMysteryResult()">—</div>
+    <div class="result-sub" id="resultSub"></div>
+    <div class="result-color-bar" id="resultBar"></div>
+    <div class="result-actions">
+      <button class="ract primary" id="revealBtn" style="display:none" onclick="revealMysteryResult()">Sonucu Aç</button>
+      <button class="ract" onclick="closeResult()">Kapat</button>
+      <button class="ract" onclick="closeResult();spinWheel()">Tekrar</button>
+      <button class="ract danger" id="removeWinnerBtn" onclick="removeCurrentWinner()">Çıkar</button>
+      <button class="ract primary" id="copyResultBtn" onclick="copyResult()">Kopyala</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+// ═══════════════════════════
+// CONSTANTS & CURATED MINIMAL PALETTES
+// ═══════════════════════════
+const TAU = Math.PI * 2;
+const MAX_ENTRIES = 50;
+const POINTER_ANGLE = -Math.PI / 2;
+
+const PALETTES = {
+  minimal:['#4f6d7a','#c06c5c','#6b8e78','#d4a373','#7d7abc','#b5838d','#5e8b7e','#e09f7d','#5c7ea3','#9c89b8','#84a59d','#c99789'],
+  nordic:['#355070','#6d597a','#b56576','#e56b6f','#eaac8b','#457b9d','#a8dadc','#2a9d8f','#e9c46a','#f4a261','#264653','#8ecae6'],
+  pastel:['#f2c6de','#c6def1','#c9e4de','#faedcb','#f7d9c4','#dbcdf0','#d8e2dc','#ffe5d9','#e2ece9','#cddafd','#fde2e4','#bee1e6'],
+  mono:['#27272a','#52525b','#71717a','#a1a1aa','#d4d4d8','#3f3f46','#63636e','#8a8a96','#b8b8c2','#e4e4e7','#323238','#93939f'],
+  vivid:['#e05263','#f08a4b','#e8b931','#3eb489','#3a86ff','#8338ec','#d64590','#2ec4b6','#ef6f6c','#56ab91','#4361ee','#f4a261']
+};
+
+const PRESETS = {
+  'yemek':{label:'Yemek',items:['Pizza','Burger','Sushi','Makarna','Tavuk','Balık','Döner','Salata','Çorba','Pilav']},
+  'film':{label:'Film Türü',items:['Aksiyon','Komedi','Korku','Romantik','Belgesel','Animasyon','Gerilim','Bilim Kurgu']},
+  'aktivite':{label:'Aktivite',items:['Yürüyüş','Film İzle','Kitap Oku','Oyun Oyna','Müzik Dinle','Resim Yap','Uyku','Spor']},
+  'evet-hayir':{label:'Evet / Hayır',items:['Evet','Hayır','Belki','Kesinlikle','Hiç olmaz']},
+  'gunler':{label:'Günler',items:['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar']},
+  'renkler':{label:'Renkler',items:['Kırmızı','Mavi','Yeşil','Sarı','Turuncu','Mor','Pembe','Siyah','Beyaz']},
+  'sayilar':{label:'1–10 Sayı',items:['1','2','3','4','5','6','7','8','9','10']},
+  'tatil':{label:'Tatil Yeri',items:['Paris','Tokyo','Bali','New York','Roma','İstanbul','Maldivler','Barcelona']}
+};
+
+// ═══════════════════════════
+// STATE
+// ═══════════════════════════
+let entries = [];
+let history = [];
+let pickCounts = {};
+let totalSpins = 0;
+let wheelTitle = '';
+let spinning = false;
+let currentAngle = 0;
+let spinMode = 'normal';
+let settings = {speed:6, palette:'minimal', weighted:false, fontSize:15, confetti:true, guide:true, theme:'light'};
+let soundEnabled = true;
+let presentationMode = false;
+let lastResultEntry = null;
+let pendingMystery = null;
+let pendingElimination = null;
+let pointerTickTimer = null;
+let activeSpinFinish = null;
+let wheelCssSize = 420;
+let nextEntryId = 1;
+let dragSourceIdx = null;
+
+// ═══════════════════════════
+// HELPERS
+// ═══════════════════════════
+function escapeHtml(str){
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+function sanitizeHex(c){
+  return (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c.toLowerCase() : null;
+}
+
+function makeEntry(text, weight = 1, color = null, eliminated = false){
+  return {
+    id: nextEntryId++,
+    text: String(text).slice(0, 80),
+    weight: Math.min(10, Math.max(1, Math.round(Number(weight) || 1))),
+    color: sanitizeHex(color),
+    eliminated: Boolean(eliminated)
+  };
+}
+
+function normalizeAngle(a){
+  return ((a % TAU) + TAU) % TAU;
+}
+
+function getPalette(){
+  return PALETTES[settings.palette] || PALETTES.minimal;
+}
+
+function getEntryColor(entry, index){
+  if(entry && entry.color) return entry.color;
+  const p = getPalette();
+  return p[index % p.length];
+}
+
+function getContrastTextColor(hex){
+  const clean = sanitizeHex(hex);
+  if(!clean) return '#ffffff';
+  const r = parseInt(clean.slice(1,3), 16);
+  const g = parseInt(clean.slice(3,5), 16);
+  const b = parseInt(clean.slice(5,7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.62 ? '#18181b' : '#ffffff';
+}
+
+function formatPct(pct){
+  if(pct <= 0) return '—';
+  if(pct >= 10) return '%' + Math.round(pct);
+  return '%' + pct.toFixed(1).replace('.', ',');
+}
+
+function encodeSharePayload(obj){
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = '';
+  for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeSharePayload(str){
+  const b64 = str.replace(/ /g, '+').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '==='.slice((b64.length + 3) % 4);
+  const bin = atob(padded);
+  try{
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }catch(e){
+    return JSON.parse(decodeURIComponent(bin));
+  }
+}
+
+function copyText(text, successMsg){
+  const fallback = () => {
+    try{
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0;left:-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if(ok) toast(successMsg);
+      else toast('Kopyalanamadı');
+    }catch(e){
+      toast('Kopyalanamadı');
+    }
+  };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text)
+      .then(() => toast(successMsg))
+      .catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
+// ═══════════════════════════
+// THEME
+// ═══════════════════════════
+function applyTheme(){
+  const isDark = settings.theme === 'dark';
+  document.body.classList.toggle('dark', isDark);
+  const label = document.getElementById('themeLabel');
+  const icon = document.getElementById('themeIcon');
+  label.textContent = isDark ? 'Açık' : 'Koyu';
+  icon.innerHTML = isDark
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+
+function toggleTheme(){
+  settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+  applyTheme();
+  drawWheel();
+  save();
+}
+
+// ═══════════════════════════
+// AUDIO (THROTTLED FOR ZERO STUTTER)
+// ═══════════════════════════
+let actx = null;
+let lastTickAudioTime = 0;
+
+function getActx(){
+  if(!actx){
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(Ctx) actx = new Ctx();
+    }catch(e){}
+  }
+  if(actx && actx.state === 'suspended'){
+    actx.resume().catch(()=>{});
+  }
+  return actx;
+}
+
+function playTick(now){
+  if(!soundEnabled) return;
+  if(now - lastTickAudioTime < 38) return;
+  lastTickAudioTime = now;
+  try{
+    const c = getActx(); if(!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';
+    o.connect(g); g.connect(c.destination);
+    o.frequency.setValueAtTime(720 + Math.random() * 120, c.currentTime);
+    g.gain.setValueAtTime(0.045, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.032);
+    o.start(c.currentTime);
+    o.stop(c.currentTime + 0.036);
+  }catch(e){}
+}
+
+function playWin(){
+  if(!soundEnabled) return;
+  try{
+    const c = getActx(); if(!c) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.connect(g); g.connect(c.destination);
+      o.frequency.value = f;
+      const t = c.currentTime + i * 0.08;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      o.start(t);
+      o.stop(t + 0.26);
+    });
+  }catch(e){}
+}
+
+function toggleSound(){
+  soundEnabled = !soundEnabled;
+  updateSoundBtn();
+  save();
+}
+
+function updateSoundBtn(){
+  const btn = document.getElementById('soundHbtn');
+  const icon = document.getElementById('soundIcon');
+  const label = document.getElementById('soundLabel');
+  btn.classList.toggle('active', soundEnabled);
+  label.textContent = soundEnabled ? 'Ses' : 'Sessiz';
+  icon.innerHTML = soundEnabled
+    ? '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'
+    : '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+}
+
+// ═══════════════════════════
+// TITLE & PRESENTATION MODE
+// ═══════════════════════════
+function updateWheelTitle(val){
+  wheelTitle = String(val || '').slice(0, 60);
+  save();
+}
+
+function togglePresentation(forceState){
+  const next = typeof forceState === 'boolean' ? forceState : !presentationMode;
+  presentationMode = next;
+  document.body.classList.toggle('presentation', presentationMode);
+  const btn = document.getElementById('presentHbtn');
+  btn.classList.toggle('active', presentationMode);
+  btn.querySelector('span').textContent = presentationMode ? 'Düzenle' : 'Sunum';
+
+  if(presentationMode){
+    if(document.documentElement.requestFullscreen && !document.fullscreenElement){
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  } else if(document.fullscreenElement && document.exitFullscreen){
+    document.exitFullscreen().catch(()=>{});
+  }
+  resizeWheel();
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if(!document.fullscreenElement && presentationMode){
+    resizeWheel();
+  }
+});
+
+// ═══════════════════════════
+// ENTRIES & WEIGHT PROBABILITIES
+// ═══════════════════════════
+function getActiveEntries(){
+  if(spinMode !== 'elimination') return entries;
+  return entries.filter(e => !e.eliminated);
+}
+
+function getSliceAngles(active){
+  const n = active.length;
+  if(n === 0) return [];
+  const totalWeight = settings.weighted
+    ? active.reduce((s, e) => s + (e.weight || 1), 0)
+    : n;
+  const slices = [];
+  let acc = 0;
+  for(let i = 0; i < n; i++){
+    const span = settings.weighted ? ((active[i].weight || 1) / totalWeight) * TAU : TAU / n;
+    slices.push({entry: active[i], start: acc, end: acc + span, span});
+    acc += span;
+  }
+  return slices;
+}
+
+function getSliceIndexAtPointer(slices, rot){
+  if(slices.length === 0) return -1;
+  const localPointer = normalizeAngle(POINTER_ANGLE - rot);
+  for(let i = 0; i < slices.length; i++){
+    if(localPointer >= slices[i].start && localPointer < slices[i].end){
+      return i;
+    }
+  }
+  return slices.length - 1;
+}
+
+function getEntryProbability(entry){
+  const active = getActiveEntries();
+  if(active.length === 0) return 0;
+  if(spinMode === 'elimination' && entry.eliminated) return 0;
+  const totalW = active.reduce((s, e) => s + (e.weight || 1), 0);
+  return totalW > 0 ? ((entry.weight || 1) / totalW) * 100 : 0;
+}
+
+function refreshWeightPercentages(){
+  if(!settings.weighted) return;
+  entries.forEach((e, i) => {
+    const el = document.getElementById(`pct-${i}`);
+    if(el) el.textContent = formatPct(getEntryProbability(e));
+  });
+}
+
+function addEntry(text){
+  if(spinning) return;
+  const inp = document.getElementById('addInput');
+  const val = (typeof text === 'string' ? text : inp.value).trim();
+  if(!val){ toast('Boş seçenek eklenemez'); return; }
+  if(entries.length >= MAX_ENTRIES){ toast(`Maksimum ${MAX_ENTRIES} seçenek`); return; }
+  entries.push(makeEntry(val));
+  if(typeof text !== 'string') inp.value = '';
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+}
+
+function toggleBulkAdd(){
+  const box = document.getElementById('bulkBox');
+  const btn = document.getElementById('bulkBtn');
+  const open = box.classList.toggle('open');
+  btn.classList.toggle('active', open);
+  if(open) document.getElementById('bulkInput').focus();
+}
+
+function addBulkEntries(replace){
+  if(spinning) return;
+  const ta = document.getElementById('bulkInput');
+  const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  if(lines.length === 0){ toast('En az bir satır gir'); return; }
+  const base = replace ? [] : [...entries];
+  const space = MAX_ENTRIES - base.length;
+  if(space <= 0){ toast(`Maksimum ${MAX_ENTRIES} seçenek`); return; }
+  const toAdd = lines.slice(0, space).map(t => makeEntry(t));
+  entries = base.concat(toAdd);
+  ta.value = '';
+  document.getElementById('bulkBox').classList.remove('open');
+  document.getElementById('bulkBtn').classList.remove('active');
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+  toast(`${toAdd.length} seçenek eklendi`);
+}
+
+function removeEntry(i){
+  if(spinning) return;
+  entries.splice(i, 1);
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+}
+
+function restoreEntry(i){
+  if(spinning) return;
+  if(entries[i]){
+    entries[i].eliminated = false;
+    renderEntries();
+    updateModeInfo();
+    drawWheel();
+    save();
+  }
+}
+
+function resetEliminated(){
+  if(spinning) return;
+  entries.forEach(e => { e.eliminated = false; });
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+  toast('Elenenler geri alındı');
+}
+
+function clearAll(){
+  if(spinning) return;
+  if(entries.length > 0 && !confirm('Tüm seçenekler silinsin mi?')) return;
+  entries = [];
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+}
+
+function shuffleEntries(){
+  if(spinning || entries.length < 2) return;
+  for(let i = entries.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [entries[i], entries[j]] = [entries[j], entries[i]];
+  }
+  renderEntries();
+  drawWheel();
+  save();
+  toast('Seçenekler karıştırıldı');
+}
+
+function sortEntries(){
+  if(spinning || entries.length < 2) return;
+  entries.sort((a, b) => a.text.localeCompare(b.text, 'tr'));
+  renderEntries();
+  drawWheel();
+  save();
+  toast('Alfabetik sıralandı');
+}
+
+function updateEntryText(i, val){
+  if(spinning || !entries[i]) return;
+  entries[i].text = val.slice(0, 80);
+  drawWheel();
+  save();
+}
+
+function updateEntryWeight(i, inputEl){
+  if(spinning){
+    if(entries[i]) inputEl.value = entries[i].weight;
+    return;
+  }
+  if(!entries[i]) return;
+  const parsed = parseInt(inputEl.value, 10);
+  const clamped = Number.isFinite(parsed) ? Math.min(10, Math.max(1, parsed)) : 1;
+  entries[i].weight = clamped;
+  refreshWeightPercentages();
+  drawWheel();
+  save();
+}
+
+function finalizeEntryWeight(i, inputEl){
+  if(!entries[i]) return;
+  inputEl.value = entries[i].weight;
+  refreshWeightPercentages();
+}
+
+function updateEntryColor(i, color){
+  if(spinning || !entries[i]) return;
+  const clean = sanitizeHex(color);
+  if(!clean) return;
+  entries[i].color = clean;
+  const swatch = document.getElementById(`swatch-${i}`);
+  if(swatch) swatch.style.background = clean;
+  drawWheel();
+  save();
+}
+
+// ═══════════════════════════
+// DRAG & DROP REORDERING
+// ═══════════════════════════
+function enableRowDrag(i){
+  if(spinning) return;
+  const row = document.getElementById(`entry-${i}`);
+  if(row) row.setAttribute('draggable', 'true');
+}
+
+function disableRowDrag(i){
+  const row = document.getElementById(`entry-${i}`);
+  if(row) row.setAttribute('draggable', 'false');
+}
+
+function onEntryDragStart(e, i){
+  if(spinning){ e.preventDefault(); return; }
+  dragSourceIdx = i;
+  e.dataTransfer.effectAllowed = 'move';
+  try{ e.dataTransfer.setData('text/plain', String(i)); }catch(err){}
+  const row = document.getElementById(`entry-${i}`);
+  if(row) setTimeout(() => row.classList.add('dragging'), 0);
+}
+
+function clearDragIndicators(){
+  document.querySelectorAll('.entry-item').forEach(el => {
+    el.classList.remove('drag-over-top', 'drag-over-bottom', 'dragging');
+    el.setAttribute('draggable', 'false');
+  });
+}
+
+function onEntryDragOver(e, i){
+  if(spinning || dragSourceIdx === null || dragSourceIdx === i) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  const row = document.getElementById(`entry-${i}`);
+  if(!row) return;
+  const rect = row.getBoundingClientRect();
+  const isTop = e.clientY < rect.top + rect.height / 2;
+  row.classList.toggle('drag-over-top', isTop);
+  row.classList.toggle('drag-over-bottom', !isTop);
+}
+
+function onEntryDragLeave(i){
+  const row = document.getElementById(`entry-${i}`);
+  if(row) row.classList.remove('drag-over-top', 'drag-over-bottom');
+}
+
+function onEntryDrop(e, targetIdx){
+  e.preventDefault();
+  if(spinning || dragSourceIdx === null || dragSourceIdx === targetIdx){
+    clearDragIndicators();
+    dragSourceIdx = null;
+    return;
+  }
+  const row = document.getElementById(`entry-${targetIdx}`);
+  const isTop = row ? row.classList.contains('drag-over-top') : true;
+  const [moved] = entries.splice(dragSourceIdx, 1);
+  let insertAt = targetIdx > dragSourceIdx ? targetIdx - 1 : targetIdx;
+  if(!isTop) insertAt += 1;
+  entries.splice(insertAt, 0, moved);
+
+  clearDragIndicators();
+  dragSourceIdx = null;
+  renderEntries();
+  drawWheel();
+  save();
+}
+
+function onEntryDragEnd(){
+  clearDragIndicators();
+  dragSourceIdx = null;
+}
+
+function renderEntries(){
+  const list = document.getElementById('entriesList');
+  list.classList.toggle('weighted-on', settings.weighted);
+
+  const activeCount = getActiveEntries().length;
+  const badge = document.getElementById('entriesCount');
+  badge.textContent = (spinMode === 'elimination' && activeCount !== entries.length)
+    ? `${activeCount}/${entries.length}`
+    : `${entries.length}`;
+
+  if(entries.length === 0){
+    list.innerHTML = '<div class="empty-state">Henüz seçenek yok</div>';
+    return;
+  }
+
+  list.innerHTML = entries.map((e, i) => {
+    const col = getEntryColor(e, i);
+    const isElim = spinMode === 'elimination' && e.eliminated;
+    const pctText = settings.weighted ? formatPct(getEntryProbability(e)) : '';
+    return `
+      <div class="entry-item${isElim ? ' eliminated' : ''}" id="entry-${i}" draggable="false"
+           ondragstart="onEntryDragStart(event,${i})"
+           ondragover="onEntryDragOver(event,${i})"
+           ondragleave="onEntryDragLeave(${i})"
+           ondrop="onEntryDrop(event,${i})"
+           ondragend="onEntryDragEnd()">
+        <span class="entry-drag" onmousedown="enableRowDrag(${i})" onmouseup="disableRowDrag(${i})" title="Sürükleyerek sırala">⋮⋮</span>
+        <div class="entry-color-wrap" title="Renk değiştir">
+          <span class="entry-color" id="swatch-${i}" style="background:${col}"></span>
+          <input class="entry-color-input" type="color" value="${col}" oninput="updateEntryColor(${i},this.value)" aria-label="Dilim rengi">
+        </div>
+        <input class="entry-text" maxlength="80" value="${escapeHtml(e.text)}" oninput="updateEntryText(${i},this.value)" placeholder="Seçenek...">
+        <div class="entry-weight-wrap">
+          <input class="entry-weight" type="number" min="1" max="10" value="${e.weight || 1}" title="Ağırlık (1-10)" oninput="updateEntryWeight(${i},this)" onblur="finalizeEntryWeight(${i},this)">
+          <span class="entry-pct" id="pct-${i}" title="Kazanma olasılığı">${pctText}</span>
+        </div>
+        ${isElim ? `<button class="entry-restore" onclick="restoreEntry(${i})" title="Geri al">↺</button>` : ''}
+        <button class="entry-del" onclick="removeEntry(${i})" title="Sil">✕</button>
+      </div>`;
+  }).join('');
+}
+
+function loadPreset(name){
+  if(spinning) return;
+  const preset = PRESETS[name];
+  if(!preset) return;
+  entries = preset.items.map(t => makeEntry(t));
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+  toast(`"${preset.label}" yüklendi`);
+}
+
+// ═══════════════════════════
+// SETTINGS HANDLERS
+// ═══════════════════════════
+function getSpinDurationMs(){
+  return 2600 + (settings.speed || 6) * 250;
+}
+
+function updateSpeed(val){
+  settings.speed = Math.min(12, Math.max(3, val || 6));
+  document.getElementById('speedVal').textContent = (getSpinDurationMs() / 1000).toFixed(1) + 's';
+  save();
+}
+
+function changePalette(val){
+  if(spinning){
+    document.getElementById('settPalette').value = settings.palette;
+    return;
+  }
+  settings.palette = PALETTES[val] ? val : 'minimal';
+  entries.forEach(e => { e.color = null; });
+  renderEntries();
+  drawWheel();
+  renderStats();
+  save();
+}
+
+function toggleWeighted(checked){
+  if(spinning){
+    document.getElementById('settWeighted').checked = settings.weighted;
+    toast('Çark dönerken değiştirilemez');
+    return;
+  }
+  settings.weighted = Boolean(checked);
+  renderEntries();
+  drawWheel();
+  save();
+}
+
+function syncSettingsUI(){
+  document.getElementById('speedRange').value = settings.speed;
+  document.getElementById('speedVal').textContent = (getSpinDurationMs() / 1000).toFixed(1) + 's';
+  document.getElementById('settConfetti').checked = settings.confetti;
+  document.getElementById('settGuide').checked = settings.guide;
+  document.getElementById('settFontSize').value = String(settings.fontSize);
+  document.getElementById('settPalette').value = settings.palette;
+  document.getElementById('settWeighted').checked = settings.weighted;
+  document.getElementById('wheelTitleInput').value = wheelTitle;
+  updateSoundBtn();
+  applyTheme();
+}
+
+// ═══════════════════════════
+// STATIC WHEEL DRAW + GPU ROTATION (0 REPAINTS DURING SPIN)
+// ═══════════════════════════
+function applyWheelRotation(angle){
+  document.getElementById('wheelCanvas').style.transform = `translateZ(0) rotate(${angle}rad)`;
+}
+
+function renderWheelToContext(ctx, size, rot, exportOpts = null){
+  const isDark = settings.theme === 'dark';
+  const sepColor = isDark ? '#18181b' : '#ffffff';
+  const bgColor = isDark ? '#111113' : '#f7f7f5';
+  const inkColor = isDark ? '#f4f4f5' : '#18181b';
+  const includeChrome = Boolean(exportOpts);
+  const titleText = exportOpts && exportOpts.title ? exportOpts.title.trim() : '';
+  const topOffset = titleText ? 68 : 0;
+  const cx = size / 2;
+  const cy = topOffset + size / 2;
+  const r = size / 2 - (includeChrome ? 30 : 2);
+
+  ctx.clearRect(0, 0, size, size + topOffset);
+
+  if(includeChrome){
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, size, size + topOffset);
+    if(titleText){
+      ctx.fillStyle = inkColor;
+      ctx.font = '600 32px "Inter", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(titleText, cx, 40, size - 60);
+    }
+  }
+
+  const active = getActiveEntries();
+  const n = active.length;
+
+  if(n === 0){
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU);
+    ctx.fillStyle = isDark ? '#222226' : '#f0f0ec'; ctx.fill();
+    ctx.fillStyle = isDark ? '#9a9aa6' : '#686873';
+    ctx.font = '500 14px "Inter", system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Seçenek ekle', cx, cy);
+    return;
+  }
+
+  const slices = getSliceAngles(active);
+  const scaleFactor = size / 500;
+  const baseFontSize = (settings.fontSize || 15) * Math.max(0.75, scaleFactor);
+
+  slices.forEach((slice, i) => {
+    const realIdx = entries.indexOf(slice.entry);
+    const startAngle = rot + slice.start;
+    const endAngle = rot + slice.end;
+    const color = getEntryColor(slice.entry, realIdx >= 0 ? realIdx : i);
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+
+    if(settings.guide && n > 1){
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + r * Math.cos(startAngle), cy + r * Math.sin(startAngle));
+      ctx.strokeStyle = sepColor;
+      ctx.lineWidth = Math.max(1.2, 1.8 * scaleFactor);
+      ctx.stroke();
+    }
+
+    // Crisp flat label (no expensive shadowBlur)
+    const midAngle = startAngle + slice.span / 2;
+    const maxChordFs = Math.max(9, Math.floor(r * slice.span * 0.42));
+    const fs = Math.max(9, Math.min(baseFontSize, maxChordFs));
+    const textColor = getContrastTextColor(color);
+    const rawLabel = spinMode === 'mystery' ? '?' : (slice.entry.text.trim() || '—');
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(midAngle);
+    ctx.textAlign = spinMode === 'mystery' ? 'center' : 'right';
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${spinMode === 'mystery' ? Math.min(fs * 1.25, 22 * scaleFactor) : fs}px "Inter", system-ui, sans-serif`;
+    ctx.fillStyle = textColor;
+
+    if(spinMode === 'mystery'){
+      ctx.fillText('?', r * 0.64, 0);
+    } else {
+      const maxTextWidth = r * 0.63;
+      let txt = rawLabel;
+      if(ctx.measureText(txt).width > maxTextWidth){
+        while(txt.length > 1 && ctx.measureText(txt + '…').width > maxTextWidth){
+          txt = txt.slice(0, -1);
+        }
+        txt += '…';
+      }
+      ctx.fillText(txt, r - Math.max(14, 22 * scaleFactor), 0);
+    }
+    ctx.restore();
+  });
+
+  // Clean outer border
+  ctx.beginPath(); ctx.arc(cx, cy, r - 0.5, 0, TAU);
+  ctx.strokeStyle = sepColor;
+  ctx.lineWidth = Math.max(2, 3 * scaleFactor);
+  ctx.stroke();
+
+  if(includeChrome){
+    const hubR = r * 0.125;
+    ctx.beginPath(); ctx.arc(cx, cy, hubR, 0, TAU);
+    ctx.fillStyle = sepColor; ctx.fill();
+    ctx.strokeStyle = isDark ? '#383840' : '#e5e5e0'; ctx.lineWidth = 3; ctx.stroke();
+
+    const ptrTop = topOffset + 10;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, ptrTop);
+    ctx.lineTo(cx + 14, ptrTop);
+    ctx.lineTo(cx, ptrTop + 26);
+    ctx.closePath();
+    ctx.fillStyle = inkColor;
+    ctx.fill();
+  }
+}
+
+function drawWheel(){
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderWheelToContext(ctx, wheelCssSize, 0, null);
+  ctx.restore();
+
+  applyWheelRotation(currentAngle);
+}
+
+// ═══════════════════════════
+// SPIN, SKIP & MODES
+// ═══════════════════════════
+function setSpinMode(mode){
+  if(spinning) return;
+  spinMode = mode;
+  document.getElementById('modeNormal').classList.toggle('active', mode === 'normal');
+  document.getElementById('modeElim').classList.toggle('active', mode === 'elimination');
+  document.getElementById('modeMystery').classList.toggle('active', mode === 'mystery');
+
+  if(mode !== 'elimination'){
+    entries.forEach(e => { e.eliminated = false; });
+  }
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+}
+
+function updateModeInfo(){
+  const info = document.getElementById('modeInfo');
+  if(spinMode === 'elimination'){
+    const activeCount = getActiveEntries().length;
+    const elimCount = entries.length - activeCount;
+    info.innerHTML = `<span>Kalan: <strong>${activeCount}/${entries.length}</strong></span>`
+      + (elimCount > 0 ? `<button class="ghost-btn" style="padding:0.18rem 0.55rem;font-size:0.7rem" onclick="resetEliminated()">Elenenleri Geri Al</button>` : '');
+    info.classList.add('show');
+  } else if(spinMode === 'mystery'){
+    info.textContent = 'Gizem modu: Dilimler ve renk sonuç açılana kadar gizli';
+    info.classList.add('show');
+  } else {
+    info.classList.remove('show');
+    info.textContent = '';
+  }
+}
+
+function triggerPointerTick(){
+  const ptr = document.getElementById('wheelPointer');
+  ptr.classList.add('tick');
+  clearTimeout(pointerTickTimer);
+  pointerTickTimer = setTimeout(() => ptr.classList.remove('tick'), 65);
+}
+
+function skipSpin(){
+  if(typeof activeSpinFinish === 'function'){
+    activeSpinFinish(true);
+  }
+}
+
+function spinWheel(){
+  if(spinning) return;
+  const active = getActiveEntries();
+  if(active.length === 0){
+    toast('Önce en az bir seçenek ekle');
+    return;
+  }
+
+  getActx();
+
+  if(active.length === 1){
+    playWin();
+    if(spinMode === 'elimination'){
+      pendingElimination = active[0];
+    }
+    showResult(active[0]);
+    return;
+  }
+
+  spinning = true;
+  const spinBtn = document.getElementById('spinBtn');
+  const skipBtn = document.getElementById('skipBtn');
+  spinBtn.disabled = true;
+  skipBtn.classList.add('show');
+
+  const slices = getSliceAngles(active);
+
+  // Pick winner according to weights (or uniform)
+  let winnerIdx = 0;
+  if(settings.weighted){
+    const totalW = active.reduce((s, e) => s + (e.weight || 1), 0);
+    let rand = Math.random() * totalW;
+    winnerIdx = active.length - 1;
+    for(let i = 0; i < active.length; i++){
+      rand -= (active[i].weight || 1);
+      if(rand <= 0){ winnerIdx = i; break; }
+    }
+  } else {
+    winnerIdx = Math.floor(Math.random() * active.length);
+  }
+
+  const winSlice = slices[winnerIdx];
+  const winner = winSlice.entry;
+
+  const margin = winSlice.span * 0.15;
+  const targetLocal = winSlice.start + margin + Math.random() * (winSlice.span * 0.7);
+
+  const fullSpins = Math.floor((settings.speed || 6) + 3 + Math.random() * 3);
+  const startAngle = currentAngle;
+  const currentMod = normalizeAngle(startAngle);
+  const desiredMod = normalizeAngle(POINTER_ANGLE - targetLocal);
+  let delta = desiredMod - currentMod;
+  if(delta <= 0) delta += TAU;
+  const targetAngle = startAngle + fullSpins * TAU + delta;
+
+  const duration = getSpinDurationMs();
+  const startTime = performance.now();
+  let lastSliceIdx = getSliceIndexAtPointer(slices, startAngle);
+  let rafId = null;
+  let finished = false;
+
+  function finishSpin(instant){
+    if(finished) return;
+    finished = true;
+    activeSpinFinish = null;
+    if(rafId !== null) cancelAnimationFrame(rafId);
+
+    currentAngle = normalizeAngle(targetAngle);
+    applyWheelRotation(currentAngle);
+    skipBtn.classList.remove('show');
+    playWin();
+
+    const openModal = () => {
+      spinning = false;
+      spinBtn.disabled = false;
+      if(spinMode === 'elimination'){
+        pendingElimination = winner;
+      }
+      showResult(winner);
+    };
+
+    if(instant){
+      openModal();
+    } else {
+      setTimeout(openModal, 240);
+    }
+  }
+
+  activeSpinFinish = finishSpin;
+
+  function animate(now){
+    if(finished) return;
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    // Smooth quintic ease-out for silky deceleration
+    const ease = 1 - Math.pow(1 - progress, 4);
+    const angle = startAngle + (targetAngle - startAngle) * ease;
+    currentAngle = angle;
+
+    // Pure GPU transform — zero canvas redraws!
+    applyWheelRotation(angle);
+
+    const currSliceIdx = getSliceIndexAtPointer(slices, angle);
+    if(currSliceIdx !== lastSliceIdx){
+      lastSliceIdx = currSliceIdx;
+      playTick(now);
+      triggerPointerTick();
+    }
+
+    if(progress < 1){
+      rafId = requestAnimationFrame(animate);
+    } else {
+      finishSpin(false);
+    }
+  }
+
+  rafId = requestAnimationFrame(animate);
+}
+
+// ═══════════════════════════
+// RESULT
+// ═══════════════════════════
+function recordWin(entry, color){
+  const label = (entry.text || '').trim() || 'İsimsiz';
+  history.unshift({
+    text: label,
+    color: sanitizeHex(color) || '#4f6d7a',
+    time: new Date().toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'})
+  });
+  if(history.length > 50) history.pop();
+  pickCounts[label] = (pickCounts[label] || 0) + 1;
+  totalSpins += 1;
+  renderHistory();
+  renderStats();
+  save();
+}
+
+function showResult(entry){
+  lastResultEntry = entry;
+  const idx = entries.indexOf(entry);
+  const color = getEntryColor(entry, idx >= 0 ? idx : 0);
+
+  const textEl = document.getElementById('resultText');
+  const labelEl = document.getElementById('resultLabel');
+  const subEl = document.getElementById('resultSub');
+  const barEl = document.getElementById('resultBar');
+  const revealBtn = document.getElementById('revealBtn');
+  const copyBtn = document.getElementById('copyResultBtn');
+  const removeBtn = document.getElementById('removeWinnerBtn');
+
+  if(spinMode === 'mystery'){
+    pendingMystery = {entry, color};
+    barEl.style.background = 'var(--border2)';
+    labelEl.textContent = 'Gizemli Sonuç';
+    textEl.textContent = '? ? ?';
+    textEl.classList.add('mystery-hidden');
+    subEl.textContent = 'Görmek için "Sonucu Aç" butonuna tıkla';
+    revealBtn.style.display = 'inline-block';
+    copyBtn.style.display = 'none';
+    removeBtn.style.display = 'none';
+  } else {
+    pendingMystery = null;
+    const activeNow = getActiveEntries();
+    const isFinalChampion = spinMode === 'elimination' && activeNow.length === 1;
+    barEl.style.background = color;
+    labelEl.textContent = isFinalChampion ? 'Son Kalan Şampiyon' : (spinMode === 'elimination' ? 'Elenen Seçenek' : 'Sonuç');
+    textEl.textContent = (entry.text || '').trim() || 'İsimsiz';
+    textEl.classList.remove('mystery-hidden');
+    revealBtn.style.display = 'none';
+    copyBtn.style.display = 'inline-block';
+
+    if(spinMode === 'elimination'){
+      const remainingAfter = activeNow.length - 1;
+      if(isFinalChampion){
+        subEl.textContent = 'Eleme turu tamamlandı, kapatınca liste sıfırlanacak';
+      } else if(remainingAfter === 1){
+        const survivor = activeNow.find(e => e !== entry);
+        subEl.textContent = survivor ? `Son kalan şampiyon: ${survivor.text}` : '';
+      } else {
+        subEl.textContent = `Listeden elenecek • Kalan: ${remainingAfter}`;
+      }
+      removeBtn.style.display = 'none';
+    } else {
+      subEl.textContent = '';
+      removeBtn.style.display = entries.length > 1 ? 'inline-block' : 'none';
+    }
+
+    if(settings.confetti) spawnConfetti(color);
+    recordWin(entry, color);
+  }
+
+  document.getElementById('resultOverlay').classList.add('show');
+}
+
+function revealMysteryResult(){
+  if(!pendingMystery) return;
+  const {entry, color} = pendingMystery;
+  pendingMystery = null;
+
+  document.getElementById('resultLabel').textContent = 'Sonuç';
+  document.getElementById('resultBar').style.background = color;
+  const textEl = document.getElementById('resultText');
+  textEl.textContent = (entry.text || '').trim() || 'İsimsiz';
+  textEl.classList.remove('mystery-hidden');
+  document.getElementById('resultSub').textContent = '';
+  document.getElementById('revealBtn').style.display = 'none';
+  document.getElementById('copyResultBtn').style.display = 'inline-block';
+  document.getElementById('removeWinnerBtn').style.display = entries.length > 1 ? 'inline-block' : 'none';
+
+  playWin();
+  if(settings.confetti) spawnConfetti(color);
+  recordWin(entry, color);
+}
+
+function applyPendingElimination(){
+  if(!pendingElimination) return;
+  const target = pendingElimination;
+  pendingElimination = null;
+  if(spinMode !== 'elimination') return;
+
+  target.eliminated = true;
+  if(getActiveEntries().length === 0){
+    entries.forEach(e => { e.eliminated = false; });
+    toast('Tüm seçenekler elendi, liste sıfırlandı');
+  }
+  renderEntries();
+  updateModeInfo();
+  drawWheel();
+  save();
+}
+
+function removeCurrentWinner(){
+  if(!lastResultEntry) return;
+  const idx = entries.indexOf(lastResultEntry);
+  if(idx >= 0){
+    const name = entries[idx].text;
+    entries.splice(idx, 1);
+    renderEntries();
+    updateModeInfo();
+    drawWheel();
+    save();
+    toast(`"${name}" çıkarıldı`);
+  }
+  closeResult();
+}
+
+function closeResult(e){
+  if(e && e.target !== document.getElementById('resultOverlay')) return;
+  const overlay = document.getElementById('resultOverlay');
+  if(!overlay.classList.contains('show')) return;
+  overlay.classList.remove('show');
+  document.getElementById('confettiWrap').innerHTML = '';
+  pendingMystery = null;
+  applyPendingElimination();
+}
+
+function copyResult(){
+  if(pendingMystery){
+    toast('Önce sonucu açmalısın');
+    return;
+  }
+  const t = document.getElementById('resultText').textContent;
+  copyText(t, 'Sonuç kopyalandı');
+}
+
+// ═══════════════════════════
+// CONFETTI (LIGHTWEIGHT GPU)
+// ═══════════════════════════
+function spawnConfetti(mainColor){
+  const wrap = document.getElementById('confettiWrap');
+  wrap.innerHTML = '';
+  const pal = getPalette();
+  const colors = [mainColor, pal[0], pal[2], pal[4], '#18181b'];
+  const frag = document.createDocumentFragment();
+  for(let i = 0; i < 36; i++){
+    const d = document.createElement('div');
+    const size = 5 + Math.random() * 6;
+    const x = Math.random() * 100;
+    const delay = Math.random() * 0.4;
+    const dur = 1.3 + Math.random() * 0.9;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    const isCircle = Math.random() > 0.5;
+    d.style.cssText = `position:absolute;width:${size}px;height:${isCircle ? size : size * 0.55}px;background:${color};border-radius:${isCircle ? '50%' : '1.5px'};left:${x}%;top:-12px;will-change:transform,opacity;animation:confettiFall ${dur}s ${delay}s ease-in forwards`;
+    frag.appendChild(d);
+  }
+  wrap.appendChild(frag);
+}
+
+// ═══════════════════════════
+// HISTORY & STATS
+// ═══════════════════════════
+function renderHistory(){
+  const list = document.getElementById('historyList');
+  document.getElementById('historyCount').textContent = history.length;
+  if(history.length === 0){
+    list.innerHTML = '<div class="empty-state">Henüz çevirme yok</div>';
+    return;
+  }
+  list.innerHTML = history.slice(0, 30).map(h => {
+    const col = sanitizeHex(h.color) || '#4f6d7a';
+    return `
+      <div class="hist-item">
+        <div class="hist-dot" style="background:${col}"></div>
+        <span class="hist-text" title="${escapeHtml(h.text)}">${escapeHtml(h.text)}</span>
+        <span class="hist-time">${escapeHtml(h.time)}</span>
+      </div>`;
+  }).join('');
+}
+
+function clearHistory(){
+  history = [];
+  pickCounts = {};
+  totalSpins = 0;
+  renderHistory();
+  renderStats();
+  save();
+  toast('Geçmiş temizlendi');
+}
+
+function renderStats(){
+  const countSum = Object.values(pickCounts).reduce((a, b) => a + b, 0);
+  const displayTotal = Math.max(totalSpins, countSum, history.length);
+  const unique = Object.keys(pickCounts).length;
+
+  document.getElementById('statTotal').textContent = displayTotal;
+  document.getElementById('statUnique').textContent = unique;
+
+  const mp = document.getElementById('mostPicked');
+  const sorted = Object.entries(pickCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  if(sorted.length === 0){ mp.innerHTML = ''; return; }
+  const max = sorted[0][1];
+
+  mp.innerHTML = sorted.map(([text, count]) => {
+    const idx = entries.findIndex(e => e.text === text);
+    const color = idx >= 0 ? getEntryColor(entries[idx], idx) : '#9e9ea9';
+    return `<div class="mp-item">
+      <div class="mp-dot" style="background:${color}"></div>
+      <span class="mp-text" title="${escapeHtml(text)}">${escapeHtml(text)}</span>
+      <div class="mp-bar-wrap"><div class="mp-bar" style="background:${color};width:${Math.round(count / max * 100)}%"></div></div>
+      <span class="mp-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════
+// SHARE & EXPORT
+// ═══════════════════════════
+function shareWheel(){
+  if(entries.length === 0){
+    toast('Paylaşılacak seçenek yok');
+    return;
+  }
+  const payload = {
+    v: 2,
+    p: settings.palette,
+    w: settings.weighted ? 1 : 0,
+    e: entries.map(e => {
+      const item = [e.text];
+      if(e.weight !== 1 || e.color) item.push(e.weight);
+      if(e.color) item.push(e.color);
+      return item.length === 1 ? item[0] : item;
+    })
+  };
+  if(wheelTitle.trim()) payload.t = wheelTitle.trim();
+
+  const data = encodeSharePayload(payload);
+  const baseUrl = window.location.href.split(/[?#]/)[0];
+  const url = baseUrl + '?list=' + data;
+  copyText(url, 'Paylaşım linki kopyalandı');
+}
+
+function exportImage(){
+  if(entries.length === 0){
+    toast('İndirmek için önce seçenek ekle');
+    return;
+  }
+  const title = wheelTitle.trim();
+  const exportSize = 900;
+  const topOffset = title ? 68 : 0;
+  const off = document.createElement('canvas');
+  off.width = exportSize;
+  off.height = exportSize + topOffset;
+  const ctx = off.getContext('2d');
+  renderWheelToContext(ctx, exportSize, currentAngle, {title});
+
+  const safeFile = title
+    ? title.toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, '-').replace(/^-|-$/g, '') || 'cark'
+    : 'cark';
+  const link = document.createElement('a');
+  link.download = safeFile + '.png';
+  link.href = off.toDataURL('image/png');
+  link.click();
+  toast('PNG indiriliyor');
+}
+
+// ═══════════════════════════
+// SECTIONS
+// ═══════════════════════════
+function toggleSection(id){
+  document.getElementById(id).classList.toggle('collapsed');
+}
+
+// ═══════════════════════════
+// STORAGE
+// ═══════════════════════════
+function save(){
+  try{
+    localStorage.setItem('cark_v3', JSON.stringify({
+      entries: entries.map(e => ({text:e.text, weight:e.weight, color:e.color, eliminated:e.eliminated})),
+      history: history.slice(0, 50),
+      pickCounts,
+      totalSpins,
+      wheelTitle,
+      settings,
+      soundEnabled,
+      spinMode
+    }));
+  }catch(e){}
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem('cark_v3') || localStorage.getItem('cark_v2') || '{}';
+    const d = JSON.parse(raw);
+    if(Array.isArray(d.entries)){
+      entries = d.entries
+        .filter(e => e && typeof e.text === 'string')
+        .slice(0, MAX_ENTRIES)
+        .map(e => makeEntry(e.text, e.weight, e.color, e.eliminated));
+    }
+    if(Array.isArray(d.history)) history = d.history.slice(0, 50);
+    if(d.pickCounts && typeof d.pickCounts === 'object') pickCounts = d.pickCounts;
+    if(typeof d.totalSpins === 'number') totalSpins = d.totalSpins;
+    if(typeof d.wheelTitle === 'string') wheelTitle = d.wheelTitle.slice(0, 60);
+    if(d.settings && typeof d.settings === 'object'){
+      settings = {
+        speed: Math.min(12, Math.max(3, Number(d.settings.speed) || 6)),
+        palette: PALETTES[d.settings.palette] ? d.settings.palette : 'minimal',
+        weighted: Boolean(d.settings.weighted),
+        fontSize: [12, 15, 18].includes(Number(d.settings.fontSize)) ? Number(d.settings.fontSize) : 15,
+        confetti: d.settings.confetti !== undefined ? Boolean(d.settings.confetti) : true,
+        guide: d.settings.guide !== undefined ? Boolean(d.settings.guide) : true,
+        theme: d.settings.theme === 'dark' ? 'dark' : 'light'
+      };
+    }
+    if(typeof d.soundEnabled === 'boolean') soundEnabled = d.soundEnabled;
+    if(['normal', 'elimination', 'mystery'].includes(d.spinMode)) spinMode = d.spinMode;
+  }catch(e){}
+
+  // URL shared wheel (?list=...)
+  try{
+    const params = new URLSearchParams(window.location.search);
+    const list = params.get('list');
+    if(list){
+      const parsed = decodeSharePayload(list);
+      if(Array.isArray(parsed) && parsed.length){
+        entries = parsed.slice(0, MAX_ENTRIES).map(t => makeEntry(String(t)));
+        toast('Paylaşılan çark yüklendi');
+      } else if(parsed && parsed.v === 2 && Array.isArray(parsed.e) && parsed.e.length){
+        if(PALETTES[parsed.p]) settings.palette = parsed.p;
+        settings.weighted = Boolean(parsed.w);
+        if(typeof parsed.t === 'string') wheelTitle = parsed.t.slice(0, 60);
+        entries = parsed.e.slice(0, MAX_ENTRIES).map(item => {
+          if(Array.isArray(item)) return makeEntry(item[0], item[1], item[2]);
+          return makeEntry(String(item));
+        });
+        toast('Paylaşılan çark yüklendi');
+      }
+    }
+  }catch(e){}
+}
+
+// ═══════════════════════════
+// TOAST
+// ═══════════════════════════
+function toast(msg){
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  w.appendChild(t);
+  setTimeout(() => t.remove(), 2700);
+}
+
+// ═══════════════════════════
+// DYNAMIC WHEEL SIZING (HiDPI + RESPONSIVE + PRESENTATION)
+// ═══════════════════════════
+function resizeWheel(){
+  const header = document.getElementById('appHeader');
+  const leftPanel = document.getElementById('leftPanel');
+  const headerH = header ? header.offsetHeight : 51;
+  const isStacked = !presentationMode && window.innerWidth <= 860;
+
+  const panelW = leftPanel ? (leftPanel.clientWidth - 40) : (window.innerWidth - 40);
+  const maxDim = presentationMode ? 600 : 480;
+  const verticalReserve = presentationMode ? 200 : 215;
+  const availH = isStacked
+    ? Math.min(420, window.innerHeight * 0.54)
+    : (window.innerHeight - headerH - verticalReserve);
+  const size = Math.round(Math.max(220, Math.min(maxDim, availH, panelW)));
+
+  wheelCssSize = size;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const canvas = document.getElementById('wheelCanvas');
+  const wrap = document.getElementById('wheelWrap');
+  const center = document.getElementById('centerBtn');
+
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+  wrap.style.width = size + 'px';
+  wrap.style.height = size + 'px';
+
+  // Scale pointer
+  const pSize = Math.max(9, Math.round(size * 0.036));
+  const pointer = document.getElementById('wheelPointer');
+  pointer.style.borderLeft = pSize + 'px solid transparent';
+  pointer.style.borderRight = pSize + 'px solid transparent';
+  pointer.style.borderTop = Math.round(pSize * 2) + 'px solid var(--text)';
+  pointer.style.borderBottom = 'none';
+  document.getElementById('pointerWrap').style.height = Math.round(pSize * 2 + 4) + 'px';
+
+  // Scale center button
+  const cSize = Math.max(40, Math.round(size * 0.12));
+  center.style.width = cSize + 'px';
+  center.style.height = cSize + 'px';
+  document.getElementById('centerIcon').style.fontSize = Math.round(cSize * 0.36) + 'px';
+
+  drawWheel();
+}
+
+// ═══════════════════════════
+// INIT
+// ═══════════════════════════
+load();
+if(entries.length === 0){
+  entries = ['Pizza','Burger','Sushi','Makarna','Tavuk','Döner'].map(t => makeEntry(t));
+}
+syncSettingsUI();
+document.getElementById('modeNormal').classList.toggle('active', spinMode === 'normal');
+document.getElementById('modeElim').classList.toggle('active', spinMode === 'elimination');
+document.getElementById('modeMystery').classList.toggle('active', spinMode === 'mystery');
+renderEntries();
+updateModeInfo();
+renderHistory();
+renderStats();
+resizeWheel();
+window.addEventListener('resize', resizeWheel);
+
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(() => drawWheel());
+}
+
+document.addEventListener('keydown', e => {
+  const overlayOpen = document.getElementById('resultOverlay').classList.contains('show');
+  if(e.key === 'Escape'){
+    if(overlayOpen){
+      e.preventDefault();
+      closeResult();
+      return;
+    }
+    if(presentationMode){
+      e.preventDefault();
+      togglePresentation(false);
+      return;
+    }
+  }
+  const tag = document.activeElement ? document.activeElement.tagName : '';
+  if(e.code === 'Space' && !overlayOpen && !['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag)){
+    e.preventDefault();
+    if(spinning) skipSpin();
+    else spinWheel();
+  }
+});
+</script>
+</body>
+</html>
